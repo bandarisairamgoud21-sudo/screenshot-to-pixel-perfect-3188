@@ -1,0 +1,12 @@
+CREATE TABLE public.profiles (id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE, display_name text NOT NULL DEFAULT '', education text NOT NULL DEFAULT '', interests text[] NOT NULL DEFAULT '{}', strengths text[] NOT NULL DEFAULT '{}', goal text NOT NULL DEFAULT '', weekly_hours integer NOT NULL DEFAULT 5, onboarded boolean NOT NULL DEFAULT false);
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.profiles TO authenticated;
+GRANT ALL ON public.profiles TO service_role;
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+CREATE POLICY own_profile ON public.profiles FOR ALL TO authenticated USING (auth.uid() = id) WITH CHECK (auth.uid() = id);
+CREATE TABLE public.career_journeys (user_id uuid PRIMARY KEY REFERENCES public.profiles(id) ON DELETE CASCADE, state jsonb NOT NULL DEFAULT '{}', updated_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.career_journeys TO authenticated;
+GRANT ALL ON public.career_journeys TO service_role;
+ALTER TABLE public.career_journeys ENABLE ROW LEVEL SECURITY;
+CREATE POLICY own_journey ON public.career_journeys FOR ALL TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+CREATE FUNCTION public.create_student_profile() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$ BEGIN INSERT INTO public.profiles(id, display_name) VALUES (NEW.id, COALESCE(NEW.raw_user_meta_data->>'display_name','')); RETURN NEW; END; $$;
+CREATE TRIGGER create_student_profile AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION public.create_student_profile();
