@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Rocket, ArrowRight, ArrowLeft, LogOut, Check, GraduationCap } from "lucide-react";
 import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
@@ -7,7 +7,7 @@ import { lovable } from "@/integrations/lovable";
 import { Button } from "@/components/ui/button";
 import { Brand, Shell, PageHeading, ProgressBar } from "./career-shell";
 import { useCareer } from "./career-provider";
-import { foundationRoadmap, weeklyTasks } from "@/lib/career-data";
+import { validateOnboardingStep } from "@/lib/career-data";
 import { toast } from "sonner";
 export function Auth() {
   const { user } = useCareer();
@@ -187,12 +187,49 @@ export function Auth() {
   );
 }
 export function Onboarding({ settings = false }: { settings?: boolean }) {
-  const { journey: j, user, saveProfile } = useCareer();
+  const { journey: j, user, saveProfile, saveDraft, draftStep } = useCareer();
   const navigate = useNavigate();
   const [p, setP] = useState(j.profile);
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(settings ? 0 : draftStep);
   const [busy, setBusy] = useState(false);
-  useEffect(() => setP(j.profile), [j.profile]);
+  const [saveStatus, setSaveStatus] = useState("");
+  const savedRef = useRef(JSON.stringify({ p: j.profile, step: settings ? 0 : draftStep }));
+  const latestRef = useRef({ p, step });
+  latestRef.current = { p, step };
+  useEffect(() => {
+    if (!user) return;
+    const snapshot = JSON.stringify({ p, step });
+    if (snapshot === savedRef.current) return;
+    setSaveStatus("Unsaved changes");
+    const timer = setTimeout(() => {
+      setSaveStatus("Saving…");
+      void saveDraft(p, step).then((ok) => {
+        if (ok) {
+          savedRef.current = snapshot;
+          setSaveStatus("Draft saved");
+        } else setSaveStatus("Not saved · retry below");
+      });
+    }, 700);
+    return () => clearTimeout(timer);
+  }, [p, step, user]);
+  useEffect(
+    () => () => {
+      const current = latestRef.current;
+      if (user && JSON.stringify(current) !== savedRef.current)
+        void saveDraft(current.p, current.step);
+    },
+    [user],
+  );
+  async function nextStep() {
+    const error = validateOnboardingStep(p, step);
+    if (error) {
+      toast.error(error);
+      return;
+    }
+    if (user && !(await saveDraft(p, step + 1))) return;
+    setStep((x) => x + 1);
+  }
+
   const titles = [
     "Your academic chapter",
     "What sparks your curiosity?",
@@ -233,16 +270,16 @@ export function Onboarding({ settings = false }: { settings?: boolean }) {
     );
   }
   async function save() {
-    if (!p.name.trim() || !p.education || p.hours < 1 || p.hours > 40) {
-      toast.error("Add your name, education level and 1–40 weekly learning hours.");
-      return;
+    for (let i = 0; i < 5; i++) {
+      const error = validateOnboardingStep(p, i);
+      if (error) {
+        setStep(i);
+        toast.error(error);
+        return;
+      }
     }
     setBusy(true);
     const next = { ...j, profile: { ...p, onboarded: true } };
-    if (p.goal !== j.profile.goal) {
-      next.milestones = foundationRoadmap(p.goal || "your chosen career");
-      next.tasks = weeklyTasks(next.milestones[0]?.title ?? "career exploration");
-    }
     const ok = await saveProfile(next);
     setBusy(false);
     if (ok) {
@@ -287,7 +324,7 @@ export function Onboarding({ settings = false }: { settings?: boolean }) {
         <h2 className="text-xl font-bold mt-8 mb-7">{titles[step]}</h2>
         {step === 0 && (
           <div className="form-grid">
-            {field("name", "Display name")}
+            {field("name", "Full name")}
             {field("education", "Current education level", [
               "Class 10",
               "Class 12",
@@ -296,8 +333,12 @@ export function Onboarding({ settings = false }: { settings?: boolean }) {
               "Graduate",
             ])}
             {field("stream", "Academic stream")}
-            {field("course", "Course or degree")}
-            {field("year", "Current year of study")}
+            {["Undergraduate", "Graduate"].includes(p.education) && (
+              <>
+                {field("course", "Current degree")}
+                {field("year", "Current year of study")}
+              </>
+            )}
           </div>
         )}
         {(step === 1 || step === 2) && (
@@ -320,7 +361,7 @@ export function Onboarding({ settings = false }: { settings?: boolean }) {
                 ]
               : [
                   "Mathematics",
-                  "Logical reasoning",
+                  "Logical thinking",
                   "Communication",
                   "Creativity",
                   "Problem solving",
@@ -333,6 +374,7 @@ export function Onboarding({ settings = false }: { settings?: boolean }) {
               const selected = p[key].includes(value);
               return (
                 <Button
+                  aria-pressed={selected}
                   variant={selected ? "secondary" : "outline"}
                   key={value}
                   onClick={() =>
@@ -351,7 +393,8 @@ export function Onboarding({ settings = false }: { settings?: boolean }) {
         )}
         {step === 3 && (
           <div className="form-grid">
-            {field("goal", "Dream career or preferred domain")}
+            {field("goal", "Dream career")}
+            {field("domains", "Preferred career domains")}
             {field("environment", "Preferred work environment", [
               "Flexible",
               "Office",
@@ -364,7 +407,8 @@ export function Onboarding({ settings = false }: { settings?: boolean }) {
               "No",
               "Still exploring",
             ])}
-            {field("shortGoal", "Short-term career goal")}
+            {field("shortGoal", "Short-term goals")}
+            {field("longGoal", "Long-term goals")}
           </div>
         )}
         {step === 4 && (
@@ -376,21 +420,31 @@ export function Onboarding({ settings = false }: { settings?: boolean }) {
             {field("hours", "Weekly learning hours")}
           </div>
         )}
+        {user && (
+          <div className="flex justify-between items-center mt-6">
+            <span className="text-xs text-muted-foreground" role="status">
+              {saveStatus || "Your answers are saved as you go."}
+            </span>
+            <Button
+              variant="link"
+              size="sm"
+              onClick={() =>
+                void saveDraft(p, step).then((ok) =>
+                  setSaveStatus(ok ? "Draft saved" : "Not saved · retry"),
+                )
+              }
+            >
+              Save draft
+            </Button>
+          </div>
+        )}
         <div className="flex justify-between mt-10">
           <Button variant="outline" disabled={step === 0} onClick={() => setStep((x) => x - 1)}>
             <ArrowLeft />
-            Back
+            Previous
           </Button>
           {step < 4 ? (
-            <Button
-              onClick={() => {
-                if (step === 0 && (!p.name.trim() || !p.education)) {
-                  toast.error("Add your display name and education level.");
-                  return;
-                }
-                setStep((x) => x + 1);
-              }}
-            >
+            <Button disabled={busy} onClick={() => void nextStep()}>
               Continue <ArrowRight />
             </Button>
           ) : (

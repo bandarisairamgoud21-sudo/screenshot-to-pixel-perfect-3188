@@ -26,8 +26,10 @@ export function Dashboard() {
   return (
     <Shell>
       <PageHeading
-        title={`Welcome back, ${j.profile.name} 👋`}
-        subtitle="Your future is taking shape. Let’s make today count."
+        title={
+          j.profile.name ? `Welcome back, ${j.profile.name} 👋` : "Welcome to your next chapter 👋"
+        }
+        subtitle={`${j.profile.education ? j.profile.education + " · " : ""}Your future is taking shape. Let’s make today count.`}
         action={
           <div className="date-label flex items-center gap-2 text-xs text-muted-foreground pt-2">
             <CalendarDays size={15} />

@@ -75,6 +75,90 @@ export type Database = {
         }
         Relationships: []
       }
+      student_profiles: {
+        Row: {
+          academic_stream: string
+          certifications: string
+          completed_projects: string
+          current_skills: string
+          current_step: number
+          degree: string
+          dream_career: string
+          education_level: string
+          experience_level: string
+          full_name: string
+          higher_education: string
+          interests: string[]
+          long_term_goals: string
+          onboarding_completed: boolean
+          preferred_domains: string
+          profile_data: NonNullable<Json>
+          short_term_goals: string
+          strengths: string[]
+          study_year: string
+          updated_at: string
+          user_id: string
+          weekly_hours: number
+        }
+        ComputedFields: never
+        Insert: {
+          academic_stream?: string
+          certifications?: string
+          completed_projects?: string
+          current_skills?: string
+          current_step?: number
+          degree?: string
+          dream_career?: string
+          education_level?: string
+          experience_level?: string
+          full_name?: string
+          higher_education?: string
+          interests?: string[]
+          long_term_goals?: string
+          onboarding_completed?: boolean
+          preferred_domains?: string
+          profile_data?: NonNullable<Json>
+          short_term_goals?: string
+          strengths?: string[]
+          study_year?: string
+          updated_at?: string
+          user_id: string
+          weekly_hours?: number
+        }
+        Update: {
+          academic_stream?: string
+          certifications?: string
+          completed_projects?: string
+          current_skills?: string
+          current_step?: number
+          degree?: string
+          dream_career?: string
+          education_level?: string
+          experience_level?: string
+          full_name?: string
+          higher_education?: string
+          interests?: string[]
+          long_term_goals?: string
+          onboarding_completed?: boolean
+          preferred_domains?: string
+          profile_data?: NonNullable<Json>
+          short_term_goals?: string
+          strengths?: string[]
+          study_year?: string
+          updated_at?: string
+          user_id?: string
+          weekly_hours?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_profiles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

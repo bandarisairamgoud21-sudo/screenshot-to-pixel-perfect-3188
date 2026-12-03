@@ -1,7 +1,7 @@
 # CareerPilot AI
-- [ ] Design system, dashboard and navigation
-- [ ] Saved student profiles, authentication and onboarding
-- [ ] Career discovery, comparison and roadmap tracking
-- [ ] Contextual Gemini mentor and weekly plans
-- [ ] Skills, projects and opportunities tracking
-- [ ] Landing experience, mobile checks, tests and setup documentation
+- [x] Existing dashboard and navigation preserved
+- [x] Complete five-step onboarding with validation and saved drafts
+- [x] Private student_profiles and authenticated profile management
+- [x] Actual student name and education on the existing dashboard
+- [x] Verify onboarding, reload persistence, privacy and mobile layout
+- [x] Tests and setup documentation

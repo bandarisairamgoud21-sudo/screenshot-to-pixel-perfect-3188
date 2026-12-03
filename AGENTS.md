@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+- Keep the TanStack file routes and shared career shell; each student workspace surface has a distinct URL to preserve navigation and metadata.
+- The root CareerProvider owns the single account identity listener and loads private state only through user-scoped access; signed-out demo state is never used to initialise an authenticated journey.
+- Store canonical onboarding answers and wizard progress in student_profiles; validate draft and completion writes in an authenticated server function so reloads retain answers without exposing other students.
+- Keep career generation behind authenticated server functions and validate generated output before saving; the browser must never receive provider secrets.

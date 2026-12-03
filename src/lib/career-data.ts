@@ -1,6 +1,6 @@
 import { z } from "zod";
 export const profileSchema = z.object({
-  name: z.string().min(1).max(60),
+  name: z.string().trim().max(60),
   education: z.string(),
   stream: z.string(),
   course: z.string(),
@@ -11,6 +11,8 @@ export const profileSchema = z.object({
   environment: z.string(),
   higherEducation: z.string(),
   shortGoal: z.string(),
+  domains: z.string().max(200).default(""),
+  longGoal: z.string().max(500).default(""),
   skills: z.string(),
   experience: z.string(),
   projects: z.string(),
@@ -81,6 +83,74 @@ export const journeySchema = z.object({
   ),
 });
 export type Journey = z.infer<typeof journeySchema>;
+export type StudentProfile = z.infer<typeof profileSchema>;
+export function emptyJourney(): Journey {
+  return {
+    profile: {
+      name: "",
+      education: "",
+      stream: "",
+      course: "",
+      year: "",
+      interests: [],
+      strengths: [],
+      goal: "",
+      environment: "",
+      higherEducation: "",
+      shortGoal: "",
+      domains: "",
+      longGoal: "",
+      skills: "",
+      experience: "",
+      projects: "",
+      certifications: "",
+      hours: 5,
+      onboarded: false,
+    },
+    careers: [],
+    milestones: [],
+    projects: [],
+    tasks: [],
+    saved: [],
+    applications: [],
+    opportunities: [],
+    messages: [],
+    skills: [],
+  };
+}
+export function validateOnboardingStep(profile: StudentProfile, step: number): string | null {
+  if (step === 0) {
+    if (!profile.name.trim()) return "Enter your full name.";
+    if (
+      !["Class 10", "Intermediate", "Class 12", "Undergraduate", "Graduate"].includes(
+        profile.education,
+      )
+    )
+      return "Choose your education level.";
+    if (!profile.stream.trim()) return "Enter your academic stream, or Still exploring.";
+    if (
+      ["Undergraduate", "Graduate"].includes(profile.education) &&
+      (!profile.course.trim() || !profile.year.trim())
+    )
+      return "Add your current degree and year.";
+  }
+  if (step === 1 && !profile.interests.length) return "Choose at least one interest.";
+  if (step === 2 && !profile.strengths.length) return "Choose at least one personal strength.";
+  if (
+    step === 3 &&
+    (!profile.goal.trim() ||
+      !profile.domains.trim() ||
+      !profile.higherEducation ||
+      !profile.shortGoal.trim() ||
+      !profile.longGoal.trim())
+  )
+    return "Complete your career preferences; Still exploring is welcome.";
+  if (step === 4 && (!profile.skills.trim() || !profile.experience || !profile.projects.trim()))
+    return "Add your skills, experience and completed projects. None or 0 is welcome.";
+  if (step === 4 && (!Number.isInteger(profile.hours) || profile.hours < 1 || profile.hours > 40))
+    return "Choose 1–40 whole learning hours per week.";
+  return null;
+}
 export type Career = z.infer<typeof careerSchema>;
 export const careers: Career[] = [
   {
@@ -231,12 +301,14 @@ export function demoJourney(): Journey {
       stream: "Exploring Science",
       course: "",
       year: "",
-      interests: ["Technology", "Artificial Intelligence", "Mathematics"],
+      interests: ["Technology", "Mathematics", "Problem solving"],
       strengths: ["Logical reasoning", "Creativity", "Problem solving"],
       goal: "AI Engineer",
       environment: "Flexible",
       higherEducation: "Yes",
       shortGoal: "Build my first project",
+      domains: "Technology and AI",
+      longGoal: "Explore a career in technology",
       skills: "Python basics",
       experience: "Beginner",
       projects: "1",
